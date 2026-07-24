@@ -1,0 +1,52 @@
+# GridDB + Java IoT Pipeline
+# Project: MQTT Demo
+# Author: -------
+# Date: 2026-07-18
+# Description:
+# MQTT-to-GridDB pipeline with Eclipse Mosquitto and Java.
+version: "3.8"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - pipeline-net
+
+  griddb-server-mqtt:
+    image: griddbnet/griddb
+    container_name: griddb-server-mqtt
+    ports:
+      - "14001:10001"
+      - "14010:10010"
+      - "14020:10020"
+      - "14030:10030"
+      - "14040:10040"
+      - "14050:10050"
+      - "24001:20001"
+    networks:
+      - pipeline-net
+
+  java-app-mqtt:
+    build:
+      context: ./app
+    container_name: griddb-mqtt-app
+    depends_on:
+      - mosquitto
+      - griddb-server-mqtt
+    environment:
+      - MQTT_BROKER_URL=tcp://mosquitto:1883
+      - GRIDDB_NOTIFICATION_MEMBER=griddb-server-mqtt:10001
+      - GRIDDB_CLUSTER_NAME=dockerGridDB
+      - GRIDDB_USER=admin
+      - GRIDDB_PASSWORD=admin
+    networks:
+      - pipeline-net
+
+networks:
+  pipeline-net:
+    driver: bridge
